@@ -85,6 +85,28 @@ Updream 的「清晰度 + 比例」会被自动换算成具体的 `size` 字符�
 | `default_model` / `default_size` / `default_aspect_ratio` | Updream 没给值时的兜底。 |
 | `passthrough` | 任意字典，合并进请求体，用于传供应商私有字段。不会覆盖已设过的字段。 |
 
+## 常见模型的参数差异（以 API易 为例）
+
+本插件面向标准 OpenAI Images 协议，但不同上游模型的参数约定并不一致。以下是在 API易 实测中遇到的三处典型差异，都可以通过 `config.extra` 绕过，**无需修改插件代码**：
+
+| 现象 | 涉及模型 | 原因 | 配置 `extra` 写法 |
+| --- | --- | --- | --- |
+| 报 400 `Invalid parameters: response_format` | MAI-Image 2.6 / 2.7 系列 | 模型只返回 `b64_json`，不接受 `response_format` 参数（传了也 400） | `{"output_format": "raw"}`（非 `b64_json`/`url` 即不发送该字段） |
+| 画布选了 16:9 却出 1024×1024 方图 | MAI-Image 2.6 / 2.7 系列 | 文生图接口**忽略 `size`**，只用 `width` + `height` 控制尺寸 | `{"passthrough": {"width": 1536, "height": 864}}` |
+| 报 400 `image size must be at least ... pixels` | Seedream 5.0 等有最小像素门槛的模型 | 插件 1K/2K 默认映射的部分比例低于模型最小面积要求 | `{"size": "2880x1620"}`（硬覆盖到合规尺寸） |
+
+**MAI-Image 完整示例**（同时解决上面两处，`width`/`height` 为固定值，不随画布比例自动变化；换画幅需手动改这两个数）：
+
+```json
+{"output_format": "raw", "passthrough": {"width": 1536, "height": 864}}
+```
+
+MAI 尺寸约束：每维 ≥ 768、取 16 的倍数；2.6 系列面积 ≤ 1536×1536（2,359,296），2.7 系列 ≤ 2048×2048（4,194,304）。
+
+**提示**：尺寸由 API 参数决定，不写在提示词里；`passthrough` 只能**新增** body 里没有的字段（如 `width`/`height`），不能覆盖已存在的 `size`，要改 `size` 请用 `extra.size`。
+
+---
+
 ## 支持的返回格式
 
 插件对上游返回相当宽容，以下形态都能识别：
