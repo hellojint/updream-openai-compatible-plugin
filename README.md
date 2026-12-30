@@ -6,9 +6,11 @@
 
 A universal image-generation provider plugin for [Updream](https://www.updream.cn) that talks to any third-party platform exposing an OpenAI-compatible Images API.
 
-- 源码：本仓库
-- 安装包：[Releases](https://github.com/hellojint/updream-openai-compatible-plugin/releases) → `updream-openai-compatible-v1.updplugin`
-- 许可证：[MIT](LICENSE)
+**[下载安装包 / Download v1.0.0](https://github.com/hellojint/updream-openai-compatible-plugin/releases/download/v1.0.0/updream-openai-compatible-v1.updplugin)** · [全部版本 / Releases](https://github.com/hellojint/updream-openai-compatible-plugin/releases) · [English](#english) · [MIT](LICENSE)
+
+APIYI：[中文接入教程](https://docs.apiyi.com/scenarios/ecosystem/updream-desktop-plugin) · [English setup guide](https://docs.apiyi.com/en/scenarios/ecosystem/updream-desktop-plugin)
+
+已安装 v1.0.0 的用户无需重装。本次只更新使用说明，安装包内的 README 为首发版本，请以本页为准。
 
 ---
 
@@ -44,11 +46,10 @@ Content-Type: application/json
 
 ## 安装
 
-1. 打开 Updream 桌面端，点「导入插件」。
-2. 选择 `updream-openai-compatible-v1.updplugin`。
-3. 审核 `plugin.py` 后确认安装。
-4. 点「添加 Key」。
-5. 供应商协议选「**通用 OpenAI 兼容图片**」。
+1. [下载 updream-openai-compatible-v1.updplugin](https://github.com/hellojint/updream-openai-compatible-plugin/releases/download/v1.0.0/updream-openai-compatible-v1.updplugin)，或在 [Releases](https://github.com/hellojint/updream-openai-compatible-plugin/releases) 的 **Assets** 中选择该文件。无需解压，不要下载 **Source code** 源码压缩包。
+2. 在最新版 Updream 桌面端打开「插件」→「安装插件」，选择下载的 `.updplugin` 文件，审核 `plugin.py` 后确认安装。
+3. 打开「API 配置」→「新增配置」，Provider 选择「通用 OpenAI 兼容图片」，生成类型选择「生成图片」。
+4. 填写 API 地址、API Key 和模型信息。使用 APIYI 时，API 地址填 `https://api.apiyi.com/v1`，Endpoint ID 填目标模型的 API 模型 ID。插件默认追加 `/images/generations`，无需重复填写。
 
 ## 需要填写
 
@@ -57,7 +58,7 @@ Content-Type: application/json
 | API-Key | 是 | 第三方平台的 Key。运行时读取，本仓库不含任何密钥。 |
 | API 地址 | 是 | 如 `https://api.example.com/v1`。默认 `https://api.openai.com/v1`。 |
 | 模型 | 是 | 填对方支持的图像模型名，如 `gpt-image-1`、`flux-1-kontext-pro`、`nano-banana`。 |
-| Endpoint ID | 否 | 若填写，会**覆盖**「模型」字段作为最终 `model` 值。通常留空。 |
+| Endpoint ID | 视客户端而定 | 插件优先使用 Endpoint ID，其次使用「模型」字段。按 APIYI 教程配置时请填写 Endpoint ID。 |
 
 ## 尺寸映射
 
@@ -79,7 +80,7 @@ Updream 的「清晰度 + 比例」会被自动换算成具体的 `size` 字符�
 | `style` | 原样透传，如 `vivid`。 |
 | `background` | 如 `transparent`。 |
 | `moderation` | 如 `low`。 |
-| `output_format` | `b64_json`（默认）或 `url`。 |
+| `output_format` | `b64_json`（默认）或 `url`；设为 `raw` 时插件不自动发送 `response_format`。 |
 | `endpoint_path` | 默认 `/images/generations`，非标准路径时改这里。 |
 | `size` | 硬覆盖上面算出来的尺寸。 |
 | `default_model` / `default_size` / `default_aspect_ratio` | Updream 没给值时的兜底。 |
@@ -93,7 +94,7 @@ Updream 的「清晰度 + 比例」会被自动换算成具体的 `size` 字符�
 | --- | --- | --- | --- |
 | 报 400 `Invalid parameters: response_format` | MAI-Image 2.6 / 2.7 系列 | 模型只返回 `b64_json`，不接受 `response_format` 参数（传了也 400） | `{"output_format": "raw"}`（非 `b64_json`/`url` 即不发送该字段） |
 | 画布选了 16:9 却出 1024×1024 方图 | MAI-Image 2.6 / 2.7 系列 | 文生图接口**忽略 `size`**，只用 `width` + `height` 控制尺寸 | `{"passthrough": {"width": 1536, "height": 864}}` |
-| 报 400 `image size must be at least ... pixels` | Seedream 5.0 等有最小像素门槛的模型 | 插件 1K/2K 默认映射的部分比例低于模型最小面积要求 | `{"size": "2880x1620"}`（硬覆盖到合规尺寸） |
+| 报 400 `image size must be at least 3686400 pixels` | `seedream-5-0-260128` | 2K 的 16:9 默认尺寸 `2048x1152` 低于 3,686,400 像素下限 | `{"size":"2560x1440"}`（保留 16:9；Flash 和 Pro 请按各自规格配置） |
 
 **MAI-Image 完整示例**（同时解决上面两处，`width`/`height` 为固定值，不随画布比例自动变化；换画幅需手动改这两个数）：
 
@@ -101,7 +102,7 @@ Updream 的「清晰度 + 比例」会被自动换算成具体的 `size` 字符�
 {"output_format": "raw", "passthrough": {"width": 1536, "height": 864}}
 ```
 
-MAI 尺寸约束：每维 ≥ 768、取 16 的倍数；2.6 系列面积 ≤ 1536×1536（2,359,296），2.7 系列 ≤ 2048×2048（4,194,304）。
+MAI-Image 宽高均不得低于 768 像素。建议使用 16 的倍数，否则会向下取整（如 1023 → 1008）。总像素上限：2.6 系列为 2,359,296，2.7 系列为 4,194,304。
 
 **提示**：尺寸由 API 参数决定，不写在提示词里；`passthrough` 只能**新增** body 里没有的字段（如 `width`/`height`），不能覆盖已存在的 `size`，要改 `size` 请用 `extra.size`。
 
@@ -158,12 +159,14 @@ Updream ships a few built-in providers. This plugin adds a **generic one**, so y
 
 ### Install
 
-1. Open the Updream desktop app.
-2. Click **导入插件 / Import plugin**.
-3. Select `updream-openai-compatible-v1.updplugin`.
-4. Review `plugin.py`, then confirm the install.
-5. Click **添加 Key / Add Key**.
-6. Choose the provider protocol **通用 OpenAI 兼容图片**.
+**[Download v1.0.0](https://github.com/hellojint/updream-openai-compatible-plugin/releases/download/v1.0.0/updream-openai-compatible-v1.updplugin)** · [All releases](https://github.com/hellojint/updream-openai-compatible-plugin/releases) · [APIYI setup guide](https://docs.apiyi.com/en/scenarios/ecosystem/updream-desktop-plugin)
+
+Already using v1.0.0? No reinstall is needed. This update only changes the documentation. The bundled README is the original version; use this page for current instructions.
+
+1. Download `updream-openai-compatible-v1.updplugin` from **Assets**. Do not extract it or select a **Source code** archive.
+2. In the latest Updream Desktop, open **Plugins → Install plugin**. Select the `.updplugin` file, review `plugin.py`, and confirm.
+3. Open **API Configuration → Add configuration**. Choose **通用 OpenAI 兼容图片** as the Provider and select **Image generation**.
+4. Enter your API address, API key, and model details. For APIYI, enter `https://api.apiyi.com/v1` and set **Endpoint ID** to the model's API ID. The plugin appends `/images/generations` by default.
 
 ### Configuration
 
@@ -172,7 +175,7 @@ Updream ships a few built-in providers. This plugin adds a **generic one**, so y
 | API-Key | yes | Your third-party key. Read at runtime, never stored in this repo. |
 | Base URL | yes | e.g. `https://api.example.com/v1`. Defaults to `https://api.openai.com/v1`. |
 | Model | yes | The image model name your upstream accepts, e.g. `gpt-image-1`, `flux-1-kontext-pro`. |
-| Endpoint ID | no | If set, it **overrides** the Model field as the final `model` value. Usually leave empty. |
+| Endpoint ID | Depends on the client | Takes priority over Model. Enter the API model ID when following the APIYI setup guide. |
 
 ### Size mapping
 
@@ -186,6 +189,24 @@ An upstream-specific `extra.size` value, if provided, takes precedence.
 ### Advanced options (`config.extra`)
 
 `n` (1–4) · `quality` · `style` · `background` · `moderation` · `output_format` (`b64_json` or `url`) · `endpoint_path` · `size` · `default_model` / `default_size` / `default_aspect_ratio` · `passthrough` (arbitrary dict merged into the request body; never overwrites an already-set field).
+
+### Model-specific settings for APIYI
+
+Merge these examples into the model's `config.extra` object. No code changes are needed.
+
+**MAI-Image 2.6 and 2.7:** These models return `b64_json` and reject `response_format` with HTTP 400. Set `output_format` to `raw` so the plugin omits that field. The text-to-image endpoint ignores `size`. To avoid a square image on a 16:9 canvas, supply both dimensions:
+
+```json
+{"output_format": "raw", "passthrough": {"width": 1536, "height": 864}}
+```
+
+These dimensions are fixed. Update them manually when changing aspect ratios. Each must be at least 768 pixels. Values are rounded down to multiples of 16 (e.g. 1023 → 1008). The total pixel limit is 2,359,296 for 2.6 and 4,194,304 for 2.7.
+
+**Seedream 5.0 (`seedream-5-0-260128`):** The 2K 16:9 default (`2048x1152`) falls below the 3,686,400-pixel minimum. To keep the same aspect ratio, override `size` directly, not via `passthrough`. Check Flash and Pro limits separately.
+
+```json
+{"size": "2560x1440"}
+```
 
 ### Supported response shapes
 
